@@ -1,0 +1,101 @@
+openapi: 3.0.3
+info:
+  title: 会员空间平台 · 小程序节目列表接口（样品）
+  version: 0.1.0
+  description: >
+    ClawHunt #2635（S6-POD-016）样品 OpenAPI。
+    只用虚构测试数据；正式交付时由 FastAPI 自动生成同款文档。
+servers:
+  - url: https://example.invalid
+    description: 样品占位，正式地址以部署环境为准
+paths:
+  /api/mini/podcast/columns:
+    get:
+      summary: 返回启用中的栏目
+      operationId: listColumns
+      responses:
+        "200":
+          description: 栏目列表
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [code, name, cover_url, published_count]
+                      properties:
+                        code: { type: string, example: founder-talk }
+                        name: { type: string, example: 创始人播客 }
+                        cover_url: { type: string, format: uri }
+                        published_count: { type: integer, example: 167 }
+  /api/mini/podcast/episodes:
+    get:
+      summary: 节目列表（栏目筛选、游标分页、访客缓存）
+      operationId: listEpisodes
+      parameters:
+        - name: column
+          in: query
+          schema: { type: string, example: founder-talk }
+        - name: cursor
+          in: query
+          description: 上一页 next_cursor；基于 (published_at, id)
+          schema: { type: string }
+        - name: limit
+          in: query
+          schema: { type: integer, default: 10, minimum: 1, maximum: 30 }
+      responses:
+        "200":
+          description: 节目页
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, next_cursor, has_more]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, slug, title, subtitle, cover_url, column,
+                        duration_sec, published_at, guests, is_sponsored,
+                        disclosure_label, hosting_mode]
+                      properties:
+                        id: { type: string, format: uuid }
+                        slug: { type: string }
+                        title: { type: string }
+                        subtitle: { type: string }
+                        cover_url: { type: string, format: uri }
+                        column:
+                          type: object
+                          required: [code, name]
+                          properties:
+                            code: { type: string }
+                            name: { type: string }
+                        duration_sec: { type: integer }
+                        published_at: { type: string, format: date-time }
+                        guests:
+                          type: array
+                          maxItems: 2
+                          items:
+                            type: object
+                            required: [display_name, company_short]
+                            properties:
+                              display_name: { type: string }
+                              company_short: { type: string }
+                        is_sponsored: { type: boolean }
+                        disclosure_label: { type: string, nullable: true }
+                        hosting_mode: { type: string, enum: [studio, remote, live] }
+                        my_progress:
+                          description: 仅已登录用户返回；访客响应中不得出现该字段
+                          type: object
+                          required: [position_sec, completed]
+                          properties:
+                            position_sec: { type: integer }
+                            completed: { type: boolean }
+                  next_cursor: { type: string, nullable: true }
+                  has_more: { type: boolean }
+        "400":
+          description: 非法游标 / 非法栏目 / 非法 limit

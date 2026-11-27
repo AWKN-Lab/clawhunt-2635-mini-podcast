@@ -1,0 +1,79 @@
+service.py SHA256 before: 8b029cf84d9c18b74abb0fff675776f9062d50f7189af05a42354960f73e6bd7
+=== A 相：原样全量 pytest ===
+..........................                                               [100%]
+26 passed in 0.49s
+
+
+=== B 相 M1-cursor-flip：tests/test_pagination.py::test_full_traversal_no_dup_no_loss 必须变红 ===
+F                                                                        [100%]
+=================================== FAILURES ===================================
+______________________ test_full_traversal_no_dup_no_loss ______________________
+
+svc = <podcast_api.service.PodcastService object at 0x7e24ce036f30>
+
+    def test_full_traversal_no_dup_no_loss(svc):
+        seen, pages = walk(svc, 10)
+>       assert len(seen) == 500
+E       AssertionError: assert 19 == 500
+E        +  where 19 = len(['659cea16-3a0f-58f0-a18f-e1a6b2c7f954', '8416ad3d-0287-51a3-9164-101aa1c7c0da', '1f50cd51-fab1-5c4f-8206-f26fda741b06...c027-8b7f-5952-a9dc-ae2b1447d8d8', '5ea70337-a019-526f-896e-bffcca4fc060', 'efcdf291-fb1c-5818-8c98-7623c0ea73cd', ...])
+
+tests/test_pagination.py:29: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_pagination.py::test_full_traversal_no_dup_no_loss - Asserti...
+1 failed in 0.11s
+
+M1-cursor-flip 已变红（exit 1），测试抓住了回归
+=== B 相 M2-no-invalidate-on-unpublish：tests/test_cache.py::test_unpublish_invalidates_cache 必须变红 ===
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_______________________ test_unpublish_invalidates_cache _______________________
+
+svc = <podcast_api.service.PodcastService object at 0x7853a03d78f0>
+
+    def test_unpublish_invalidates_cache(svc):
+        first = svc.list_episodes(limit=10)
+        target = first["items"][0]["id"]
+        assert svc.cache.hits == 0
+        again = svc.list_episodes(limit=10)
+        assert again == first
+        assert svc.cache.hits == 1, "第二次访客请求应命中缓存"
+        svc.unpublish(target)
+        third = svc.list_episodes(limit=10)
+        ids = [item["id"] for item in third["items"]]
+>       assert target not in ids, "下架后缓存未失效，旧节目仍出现"
+E       AssertionError: 下架后缓存未失效，旧节目仍出现
+E       assert '659cea16-3a0f-58f0-a18f-e1a6b2c7f954' not in ['659cea16-3a0f-58f0-a18f-e1a6b2c7f954', '8416ad3d-0287-51a3-9164-101aa1c7c0da', '1f50cd51-fab1-5c4f-8206-f26fda741b06...c027-8b7f-5952-a9dc-ae2b1447d8d8', '5ea70337-a019-526f-896e-bffcca4fc060', 'efcdf291-fb1c-5818-8c98-7623c0ea73cd', ...]
+
+tests/test_cache.py:23: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_cache.py::test_unpublish_invalidates_cache - AssertionError...
+1 failed in 0.14s
+
+M2-no-invalidate-on-unpublish 已变红（exit 1），测试抓住了回归
+=== B 相 M3-progress-for-guests：tests/test_guest_progress.py::test_guest_response_has_no_my_progress 必须变红 ===
+F                                                                        [100%]
+=================================== FAILURES ===================================
+____________________ test_guest_response_has_no_my_progress ____________________
+
+svc = <podcast_api.service.PodcastService object at 0x7515b7903860>
+
+    def test_guest_response_has_no_my_progress(svc):
+        page = svc.list_episodes(limit=10)
+        assert "my_progress" not in page
+        for item in page["items"]:
+>           assert "my_progress" not in item, f"访客响应混入 my_progress：{item['id']}"
+E           AssertionError: 访客响应混入 my_progress：659cea16-3a0f-58f0-a18f-e1a6b2c7f954
+E           assert 'my_progress' not in {'id': '659cea16-3a0f-58f0-a18f-e1a6b2c7f954', 'slug': 'ep-001-fictional', 'title': '虚构节目·第 001 期', 'subtitle': '虚构副标题 001：本期只用虚构内容做分页与缓存验证', ...}
+
+tests/test_guest_progress.py:23: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_guest_progress.py::test_guest_response_has_no_my_progress
+1 failed in 0.07s
+
+M3-progress-for-guests 已变红（exit 1），测试抓住了回归
+=== C 相：原样全量 pytest 再跑一遍 ===
+..........................                                               [100%]
+26 passed in 0.55s
+
+service.py SHA256 after:  8b029cf84d9c18b74abb0fff675776f9062d50f7189af05a42354960f73e6bd7
+MUTATION CHECK: PASS
